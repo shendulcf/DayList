@@ -93,6 +93,7 @@ public sealed partial class MainPage : Page
     private readonly ObservableCollection<InspirationGlance> _inspirationGlance = new();
     private bool _inspirationDialogOpen;
     private readonly FocusSession _focus = new();
+    private (FocusPhase Phase, bool IsPaused)? _displayedFocusState;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _focusTimer;
     private DateTime _focusStamp;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _reminderTimer;
@@ -1514,8 +1515,10 @@ public sealed partial class MainPage : Page
         _pendingExternal = false;
         ExternalBar.IsOpen = false;
         Persist();
+        var direction = date.CompareTo(_date);
         _date = date;
         LoadDay();
+        InteractionMotion.Reveal(DayContent, x: Math.Sign(direction) * 38);
     }
 
     private void Prev_Click(object sender, RoutedEventArgs e) => SetDate(_date.AddDays(-1));
@@ -1741,7 +1744,11 @@ public sealed partial class MainPage : Page
         if (_activeNavButton != activeButton)
         {
             if (_activeNavButton is not null)
+            {
+                var direction = Math.Sign(Grid.GetRow(activeButton) - Grid.GetRow(_activeNavButton));
+                InteractionMotion.Reveal(DayContent, y: direction * 30);
                 AutomationProperties.SetItemStatus(_activeNavButton, "");
+            }
             _activeNavButton = activeButton;
             AutomationProperties.SetItemStatus(activeButton, "当前页面");
             Grid.SetRow(NavIndicator, Grid.GetRow(activeButton));
@@ -1995,7 +2002,7 @@ public sealed partial class MainPage : Page
         return date.ToString("M月d日", DisplayCulture);
     }
 
-    private void KeepAddFocus(TaskRow? scrollTo = null)
+    private void KeepAddFocus(TaskRow? addedRow = null)
     {
         void FocusNow()
         {
@@ -2013,7 +2020,13 @@ public sealed partial class MainPage : Page
             if (_closed)
                 return;
             FocusNow();
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusNow);
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                FocusNow();
+                if (!_closed && addedRow is not null && FindTaskBox(WorkBody, addedRow) is TextBox box
+                    && FindTaskRowGrid(box) is Grid row)
+                    InteractionMotion.Reveal(row, y: 18);
+            });
         });
     }
 
@@ -2478,6 +2491,13 @@ public sealed partial class MainPage : Page
         UpdateStats();
         if (done)
             PlayCheckPop(box);
+        if (FindTaskRowGrid(box) is Grid grid && FindTagged(grid, "completionSweep") is Border band)
+        {
+            if (done)
+                InteractionMotion.Sweep(band);
+            else
+                InteractionMotion.Stop(band);
+        }
         if (_pendingExternal)
             return;
         Persist();
@@ -4203,8 +4223,12 @@ public sealed partial class MainPage : Page
         if (FindTagged(grid, "rowHighlight") is Border highlight)
             highlight.Opacity = shown ? 0.55 : 0;
         var actions = FindTagged(grid, "rowHoverActions");
-        if (actions is not null)
+        if (actions is not null && (actions.Visibility == Visibility.Visible) != shown)
+        {
             actions.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (shown)
+                InteractionMotion.Reveal(actions, x: 14);
+        }
         // Status (reminder time / attachment mark) stays visible; the hover
         // actions appear alongside it instead of replacing it.
     }
@@ -4882,6 +4906,8 @@ public sealed partial class MainPage : Page
             return;
         var expanded = FocusPresetsRow.Visibility == Visibility.Visible;
         FocusPresetsRow.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
+        if (!expanded)
+            InteractionMotion.Reveal(FocusPresetsRow, y: -10);
         AutomationProperties.SetName(FocusExpandButton, expanded ? "展开专注预设" : "收起专注预设");
         FocusExpandGlyph.Glyph = expanded ? "\uE70D" : "\uE70E";
     }
@@ -5014,6 +5040,24 @@ public sealed partial class MainPage : Page
         if (FocusClock is null || FocusPhaseText is null || FocusPrimaryButton is null)
             return;
 
+        var state = (_focus.Phase, _focus.IsPaused);
+        if (_displayedFocusState != state)
+        {
+            FocusPhaseIcon.Glyph = state.IsPaused ? "\uE769" : state.Phase switch
+            {
+                FocusPhase.Focus => "\uE768",
+                FocusPhase.Break => "\uEC32",
+                _ => "\uE916"
+            };
+            FocusClockBadge.Background = (Brush)Application.Current.Resources[
+                state.IsPaused ? "SoftAmberBrush" : state.Phase == FocusPhase.Idle ? "SoftCreamDeepBrush" : "SoftNavSelectedBrush"];
+            if (_displayedFocusState.HasValue)
+            {
+                InteractionMotion.Reveal(FocusClock, y: 10);
+                InteractionMotion.Sweep(FocusSweep);
+            }
+            _displayedFocusState = state;
+        }
         FocusClock.Text = FocusSession.FormatClock(_focus.RemainingSeconds);
         FocusPhaseText.Text = FocusCopy.Status(_focus.Phase, _focus.IsPaused, _focus.CompletedRounds);
         var primary = FocusCopy.Primary(_focus.Phase, _focus.IsPaused);

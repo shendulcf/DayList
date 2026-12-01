@@ -69,6 +69,22 @@
             <SolidColorBrush x:Key="SoftHeat4Brush" Color="{ThemeResource SoftHeat4Color}" />
             <SolidColorBrush x:Key="SoftHeatLineBrush" Color="{ThemeResource SoftHeatLineColor}" />
 
+            <Style x:Key="CompletionSweepStyle" TargetType="Border">
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="Opacity" Value="0" />
+                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Offset="0" Color="#533DA99C" />
+                            <GradientStop Offset="0.70" Color="#3046AC99" />
+                            <GradientStop Offset="0.92" Color="#60DFB272" />
+                            <GradientStop Offset="1" Color="#00DFB272" />
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- Typography tokens -->
             <FontFamily x:Key="DayListBodyFont">Segoe UI Variable, Segoe UI, Microsoft YaHei UI, Microsoft YaHei</FontFamily>
             <FontFamily x:Key="DayListMonoFont">Cascadia Mono, Consolas</FontFamily>

@@ -127,6 +127,8 @@
                         <ScalarTransition Duration="0:0:0.12" />
                     </Border.OpacityTransition>
                 </Border>
+                <Border Tag="completionSweep" Grid.ColumnSpan="6" Grid.RowSpan="2"
+                        Style="{StaticResource CompletionSweepStyle}" />
                 <Border
                     Width="18"
                     Height="32"
@@ -907,16 +909,19 @@
                                 Foreground="{StaticResource SoftMutedInkBrush}"
                                 Text="待开始" />
                         </StackPanel>
-                        <TextBlock
-                            x:Name="FocusClock"
-                            Grid.Column="1"
-                            MinWidth="84"
-                            VerticalAlignment="Center"
-                            FontFamily="Cascadia Mono, Consolas"
-                            FontSize="26"
-                            FontWeight="SemiBold"
-                            Foreground="{StaticResource SoftInkBrush}"
-                            Text="25:00" />
+                        <Border x:Name="FocusClockBadge" Grid.Column="1" VerticalAlignment="Center"
+                                Background="{StaticResource SoftCreamDeepBrush}" CornerRadius="12">
+                            <Grid>
+                                <Border x:Name="FocusSweep" CornerRadius="12" Style="{StaticResource CompletionSweepStyle}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Padding="10,3" Spacing="6">
+                                    <FontIcon x:Name="FocusPhaseIcon" Glyph="&#xE916;" FontSize="13"
+                                              Foreground="{StaticResource SoftAccentBrush}" IsHitTestVisible="False" />
+                                    <TextBlock x:Name="FocusClock" FontFamily="{StaticResource DayListMonoFont}"
+                                               FontSize="24" FontWeight="SemiBold" Text="25:00"
+                                               Foreground="{StaticResource SoftInkBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                         <StackPanel
                             Grid.Column="3"
                             VerticalAlignment="Center"
@@ -1167,7 +1172,7 @@
                     HorizontalScrollMode="Disabled"
                     VerticalScrollBarVisibility="Auto"
                     VerticalScrollMode="Enabled">
-                    <StackPanel Padding="0,6,4,8">
+                    <StackPanel x:Name="DayContent" Padding="0,6,4,8">
                         <local:SoftCard
                             x:Name="InspirationStrip"
                             Style="{StaticResource SoftLiftCardStyle}"

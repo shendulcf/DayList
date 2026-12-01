@@ -7,7 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 using WinRT.Interop;
 using VirtualKey = Windows.System.VirtualKey;
@@ -90,7 +89,9 @@ public sealed partial class QuickAddWindow : Window
         PopulateTimePickers();
         UpdateDateLabel();
         UpdateTimeLabel();
-        FadeIn(Content as FrameworkElement);
+        CaptureHeader.Loaded += (_, _) => InteractionMotion.Reveal(CaptureHeader, y: -12);
+        Input.Loaded += (_, _) => InteractionMotion.Reveal(Input, y: 14, delayMs: 32);
+        CaptureTools.Loaded += (_, _) => InteractionMotion.Reveal(CaptureTools, y: 18, delayMs: 62);
         // Activation can fire before the text box is in the visual tree; focus on Loaded too.
         Input.Loaded += (_, _) => FocusInput();
 
@@ -160,29 +161,6 @@ public sealed partial class QuickAddWindow : Window
                 Input.SelectAll();
             });
         });
-    }
-
-    private static void FadeIn(FrameworkElement? root)
-    {
-        if (root is null || !SoftUi.AnimationsEnabled)
-            return;
-
-        root.Opacity = 0;
-        root.Loaded += (_, _) =>
-        {
-            var fade = new DoubleAnimation
-            {
-                From = 0,
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(150)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(fade, root);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-            var storyboard = new Storyboard();
-            storyboard.Children.Add(fade);
-            storyboard.Begin();
-        };
     }
 
     private void PopulateCategories()
@@ -347,6 +325,7 @@ public sealed partial class QuickAddWindow : Window
         HourPicker.SelectedIndex = initial.Hour;
         MinutePicker.SelectedIndex = initial.Minute;
         TimePane.Visibility = Visibility.Visible;
+        InteractionMotion.Reveal(TimePane, y: -12);
         AnimateHeight(TimePaneHeight);
         HourPicker.Focus(FocusState.Programmatic);
     }

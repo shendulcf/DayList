@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Background="{StaticResource SoftCardBrush}">
         <StackPanel Padding="20,14,20,14" Spacing="10">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid x:Name="CaptureHeader" ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontSize="14" Foreground="{StaticResource SoftAccentBrush}" Glyph="&#xE710;" />
                     <TextBlock
@@ -73,7 +73,7 @@
                 TextChanged="Input_TextChanged"
                 PlaceholderText="写点什么…" />
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel x:Name="CaptureTools" Orientation="Horizontal" Spacing="8">
                 <Button
                     x:Name="DateButton"
                     Padding="10,6"
