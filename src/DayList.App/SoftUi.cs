@@ -12,6 +12,9 @@ namespace DayList;
 /// </summary>
 internal static class SoftUi
 {
+    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
+    public static bool AnimationsEnabled => SystemSettings.AnimationsEnabled;
+
     private static Color Cream => ThemeColor("SoftCreamColor", 0xF7, 0xF2, 0xEA);
     private static Color Paper => ThemeColor("SoftCardColor", 0xFF, 0xFB, 0xF6);
     private static Color Line => ThemeColor("SoftLineColor", 0xE4, 0xD8, 0xC8);
@@ -173,7 +176,7 @@ internal static class SoftUi
         Brush("ComboBoxItemForegroundPointerOver", Ink);
         Brush("ComboBoxItemForegroundSelected", Ink);
         Brush("ComboBoxItemForegroundSelectedUnfocused", Ink);
-        Brush("ComboBoxItemPillFillBrush", Color.FromArgb(255, 0x5B, 0x9B, 0xD5));
+        Brush("ComboBoxItemPillFillBrush", ThemeColor("SoftAccentColor", 0x35, 0x6C, 0x65));
         Brush("AcrylicInAppFillColorDefaultBrush", Cream);
         Brush("AcrylicBackgroundFillColorDefaultBrush", Cream);
         Brush("SolidBackgroundFillColorBaseBrush", Cream);

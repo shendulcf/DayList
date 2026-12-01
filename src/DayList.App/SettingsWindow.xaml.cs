@@ -60,18 +60,18 @@ public sealed partial class SettingsWindow : Window
         ApiUrlBox.Text = settings.ApiBaseUrl;
         ApiKeyBox.Password = settings.ApiKey;
         ModelBox.Text = settings.ApiModel;
-        AlwaysOnTopBox.IsChecked = settings.AlwaysOnTop;
-        MinimizeToTrayBox.IsChecked = settings.MinimizeToTray;
-        StartMinimizedBox.IsChecked = settings.StartMinimizedToTray;
+        AlwaysOnTopBox.IsOn = settings.AlwaysOnTop;
+        MinimizeToTrayBox.IsOn = settings.MinimizeToTray;
+        StartMinimizedBox.IsOn = settings.StartMinimizedToTray;
         HotkeyBox.Text = string.IsNullOrWhiteSpace(settings.Hotkey)
             ? ""
             : HotkeySpec.Parse(settings.Hotkey).ToDisplay();
         QuickAddHotkeyBox.Text = string.IsNullOrWhiteSpace(settings.QuickAddHotkey)
             ? ""
             : HotkeySpec.Parse(settings.QuickAddHotkey).ToDisplay();
-        ReminderSoundBox.IsChecked = settings.ReminderSound;
-        ReminderToastOnlyBox.IsChecked = settings.ReminderToastOnly;
-        ConfettiBox.IsChecked = settings.ConfettiEnabled;
+        ReminderSoundBox.IsOn = settings.ReminderSound;
+        ReminderToastOnlyBox.IsOn = settings.ReminderToastOnly;
+        ConfettiBox.IsOn = settings.ConfettiEnabled;
         _filling = false;
         UpdatePreview();
     }
@@ -85,17 +85,17 @@ public sealed partial class SettingsWindow : Window
             DailyFilePattern = PatternBox.Text ?? "",
             SectionHeading = _seed.SectionHeading,
             InspirationHeading = string.IsNullOrWhiteSpace(InspirationBox.Text) ? "## 灵感" : InspirationBox.Text,
-            ReminderSound = ReminderSoundBox.IsChecked == true,
-            ReminderToastOnly = ReminderToastOnlyBox.IsChecked == true,
-            ConfettiEnabled = ConfettiBox.IsChecked == true,
+            ReminderSound = ReminderSoundBox.IsOn,
+            ReminderToastOnly = ReminderToastOnlyBox.IsOn,
+            ConfettiEnabled = ConfettiBox.IsOn,
             ReportFolder = ReportFolderBox.Text ?? "",
             ReportFilePattern = ReportPatternBox.Text ?? "",
             ApiBaseUrl = ApiUrlBox.Text ?? "",
             ApiKey = ApiKeyBox.Password ?? "",
             ApiModel = ModelBox.Text ?? "",
-            AlwaysOnTop = AlwaysOnTopBox.IsChecked == true,
-            MinimizeToTray = MinimizeToTrayBox.IsChecked == true,
-            StartMinimizedToTray = StartMinimizedBox.IsChecked == true,
+            AlwaysOnTop = AlwaysOnTopBox.IsOn,
+            MinimizeToTray = MinimizeToTrayBox.IsOn,
+            StartMinimizedToTray = StartMinimizedBox.IsOn,
             Hotkey = HotkeyBox.Text ?? "",
             QuickAddHotkey = QuickAddHotkeyBox.Text ?? "",
             FocusMinutes = _seed.FocusMinutes,
@@ -205,6 +205,9 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
+        TestConnectionButton.IsEnabled = false;
+        ConnectionRing.Visibility = Visibility.Visible;
+        ConnectionRing.IsActive = true;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, ChatProtocol.Endpoint(draft.ApiBaseUrl));
@@ -233,6 +236,12 @@ public sealed partial class SettingsWindow : Window
         {
             TestResultText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xB3, 0x3A, 0x3A));
             TestResultText.Text = "连接失败：" + ex.Message;
+        }
+        finally
+        {
+            ConnectionRing.IsActive = false;
+            ConnectionRing.Visibility = Visibility.Collapsed;
+            TestConnectionButton.IsEnabled = true;
         }
     }
 

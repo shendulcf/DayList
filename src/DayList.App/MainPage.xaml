@@ -120,6 +120,13 @@
                 PointerEntered="TaskRow_PointerEntered"
                 PointerExited="TaskRow_PointerExited"
                 RightTapped="TaskRow_RightTapped">
+                <Border Tag="rowHighlight" Grid.ColumnSpan="6" Grid.RowSpan="2"
+                        Background="{StaticResource SoftCreamDeepBrush}" CornerRadius="8"
+                        IsHitTestVisible="False" Opacity="0">
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.12" />
+                    </Border.OpacityTransition>
+                </Border>
                 <Border
                     Width="18"
                     Height="32"
@@ -139,6 +146,7 @@
                     Grid.Column="1"
                     MinWidth="28"
                     VerticalAlignment="Center"
+                    AutomationProperties.Name="{x:Bind Text, Mode=OneWay}"
                     Checked="TaskDoneChanged"
                     Foreground="{StaticResource SoftInkBrush}"
                     IsChecked="{x:Bind IsDone, Mode=OneWay}"
@@ -209,6 +217,7 @@
                             VerticalAlignment="Center"
                             AutomationProperties.Name="删除任务"
                             Click="Delete_Click"
+                            ToolTipService.ToolTip="删除任务"
                             Style="{StaticResource QuietButtonStyle}">
                             <FontIcon FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" Glyph="&#xE711;" />
                         </Button>
@@ -284,11 +293,11 @@
                     ToolTipService.ToolTip="拖到卡片上可改分类">
                     <StackPanel Spacing="2">
                         <Grid Margin="0,0,0,8" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                            <Ellipse
-                                Width="8"
-                                Height="8"
-                                VerticalAlignment="Center"
-                                Fill="{x:Bind AccentBrush, Mode=OneTime}" />
+                            <Border Width="30" Height="30" CornerRadius="9"
+                                    Background="{x:Bind SoftAccentBrush}">
+                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph}"
+                                          Foreground="{StaticResource SoftInkBrush}" />
+                            </Border>
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
@@ -305,6 +314,10 @@
                                 Foreground="{StaticResource SoftMutedInkBrush}"
                                 Text="{x:Bind FractionText, Mode=OneWay}" />
                         </Grid>
+                        <ProgressBar Height="3" Margin="0,0,0,6" Maximum="1"
+                                     Value="{x:Bind ProgressValue, Mode=OneWay}"
+                                     Foreground="{x:Bind AccentBrush}" Background="{StaticResource SoftLineBrush}"
+                                     AutomationProperties.Name="{x:Bind Title}" />
                         <ItemsControl
                             ItemTemplate="{StaticResource TaskItemTemplate}"
                             ItemsSource="{x:Bind Tasks, Mode=OneWay}">
@@ -334,11 +347,11 @@
                     ToolTipService.ToolTip="拖到卡片上可改分类">
                     <StackPanel Spacing="2">
                         <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                            <Ellipse
-                                Width="8"
-                                Height="8"
-                                VerticalAlignment="Center"
-                                Fill="{x:Bind AccentBrush, Mode=OneTime}" />
+                            <Border Width="30" Height="30" CornerRadius="9"
+                                    Background="{x:Bind SoftAccentBrush}">
+                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph}"
+                                          Foreground="{StaticResource SoftInkBrush}" />
+                            </Border>
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
@@ -614,9 +627,21 @@
                     </Grid>
                 </StackPanel>
 
-                <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="4">
+                <Grid Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Top"
+                      RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                    <Border x:Name="NavIndicator" Background="{StaticResource SoftNavSelectedBrush}"
+                            CornerRadius="12" IsHitTestVisible="False">
+                        <Border.Transitions>
+                            <TransitionCollection>
+                                <RepositionThemeTransition />
+                            </TransitionCollection>
+                        </Border.Transitions>
+                        <Border Width="3" Height="16" Margin="3,0,0,0" HorizontalAlignment="Left"
+                                VerticalAlignment="Center" Background="{StaticResource SoftAccentBrush}" CornerRadius="2" />
+                    </Border>
                     <Button
                         x:Name="NavTodayButton"
+                        Grid.Row="0"
                         Click="NavToday_Click"
                         Style="{StaticResource SoftNavButtonStyle}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -640,6 +665,7 @@
                     </Button>
                     <Button
                         x:Name="NavDoneButton"
+                        Grid.Row="1"
                         Click="NavDone_Click"
                         Style="{StaticResource SoftNavButtonStyle}"
                         ToolTipService.ToolTip="只看已勾选的任务。">
@@ -664,6 +690,7 @@
                     </Button>
                     <Button
                         x:Name="InspirationButton"
+                        Grid.Row="2"
                         Click="NavFlow_Click"
                         Style="{StaticResource SoftNavButtonStyle}"
                         ToolTipService.ToolTip="按时间看这一天和近 7 天，也可以编辑。">
@@ -688,6 +715,7 @@
                     </Button>
                     <Button
                         x:Name="NavActivityButton"
+                        Grid.Row="3"
                         Click="NavActivity_Click"
                         Style="{StaticResource SoftNavButtonStyle}"
                         ToolTipService.ToolTip="近一年每天完成的任务数，像贡献热图一样上色。">
@@ -696,7 +724,7 @@
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="活跃度" />
                         </Grid>
                     </Button>
-                </StackPanel>
+                </Grid>
 
                 <StackPanel Grid.Row="2" Margin="0,8,0,0" Spacing="4">
                     <Grid>
@@ -922,6 +950,7 @@
                     </Grid>
                     <ProgressBar
                         x:Name="FocusProgressBar"
+                        AutomationProperties.Name="当前计时进度"
                         Grid.Row="1"
                         Height="4"
                         Maximum="1"
@@ -1287,30 +1316,13 @@
                                         Text="每天完成的任务数，颜色越深做得越多。"
                                         TextWrapping="Wrap" />
                                 </StackPanel>
-                                <StackPanel
-                                    Grid.Column="1"
-                                    VerticalAlignment="Top"
-                                    Orientation="Horizontal"
-                                    Spacing="4">
-                                    <Button
-                                        x:Name="RangeYearButton"
-                                        Click="Range_Click"
-                                        Content="一年"
-                                        Style="{StaticResource CategoryChipStyle}"
-                                        Tag="53" />
-                                    <Button
-                                        x:Name="RangeHalfButton"
-                                        Click="Range_Click"
-                                        Content="半年"
-                                        Style="{StaticResource CategoryChipStyle}"
-                                        Tag="26" />
-                                    <Button
-                                        x:Name="RangeQuarterButton"
-                                        Click="Range_Click"
-                                        Content="三月"
-                                        Style="{StaticResource CategoryChipStyle}"
-                                        Tag="13" />
-                                </StackPanel>
+                                <SelectorBar Grid.Column="1" VerticalAlignment="Top"
+                                             AutomationProperties.Name="活跃度时间范围"
+                                             SelectionChanged="Range_SelectionChanged">
+                                    <SelectorBarItem Text="一年" Tag="53" IsSelected="True" />
+                                    <SelectorBarItem Text="半年" Tag="26" />
+                                    <SelectorBarItem Text="三月" Tag="13" />
+                                </SelectorBar>
                             </Grid>
                             <Border
                                 Background="{StaticResource SoftCardBrush}"
@@ -1518,6 +1530,8 @@
                             Padding="0"
                             Background="Transparent"
                             BorderThickness="0"
+                            x:Name="ExitPlanButton"
+                            AutomationProperties.Name="退出 AI 模式"
                             Click="ExitPlanMode_Click"
                             CornerRadius="10"
                             ToolTipService.ToolTip="退出 AI 模式">
@@ -1530,27 +1544,23 @@
                     MinHeight="48"
                     Style="{StaticResource SoftPillComposerStyle}"
                     Visibility="Collapsed">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource SoftMutedInkBrush}"
-                            Glyph="&#xE710;" />
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
                         <TextBox
                             x:Name="AddBox"
-                            Grid.Column="1"
+                            Grid.Column="0"
                             MinHeight="36"
                             AcceptsReturn="False"
                             Background="Transparent"
                             BorderThickness="0"
                             FontSize="14"
                             KeyDown="AddBox_KeyDown"
+                            TextChanged="ComposerTextChanged"
                             PlaceholderText="输入任务，回车添加"
                             VerticalAlignment="Center" />
                         <ComboBox
                             x:Name="CategoryPicker"
                             Style="{StaticResource SoftComboBoxStyle}"
-                            Grid.Column="2"
+                            Grid.Column="1"
                             MinWidth="100"
                             MaxWidth="160"
                             Height="36"
@@ -1562,7 +1572,7 @@
                             ToolTipService.ToolTip="新任务的分类。名称旁的垃圾桶可删除分类。 / Category for a new task. The trash icon beside a name deletes it." />
                         <Button
                             x:Name="PlanButton"
-                            Grid.Column="3"
+                            Grid.Column="2"
                             Width="32"
                             Height="32"
                             MinWidth="0"
@@ -1574,16 +1584,12 @@
                             ToolTipService.ToolTip="切换 AI 生成计划模式，在当前输入框里写一段话让 AI 拆成任务">
                             <FontIcon FontSize="15" Foreground="{StaticResource SoftAccentBrush}" Glyph="&#xE9F5;" />
                         </Button>
+                        <Button x:Name="SubmitButton" Grid.Column="3" VerticalAlignment="Center"
+                                IsEnabled="False" Content="添加" Click="Submit_Click"
+                                Style="{StaticResource AccentButtonStyle}" CornerRadius="14" />
                     </Grid>
                 </Border>
             </StackPanel>
-
-            <!-- Hidden add click target kept for code compatibility if needed -->
-            <Button
-                x:Name="HiddenAddButton"
-                Click="Add_Click"
-                Visibility="Collapsed"
-                Content="添加" />
 
             <StackPanel
                 x:Name="WelcomePanel"

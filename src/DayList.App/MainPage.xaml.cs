@@ -29,6 +29,7 @@ public sealed partial class MainPage : Page
     private readonly ObservableCollection<CategoryCardModel> _cards = new();
     private enum MainNav { Today, Completed, Flow, Activity }
     private MainNav _nav = MainNav.Today;
+    private Button? _activeNavButton;
     private readonly ObservableCollection<OverdueRow> _overdue = new();
     private readonly CancellationTokenSource _pageCts = new();
 
@@ -1610,10 +1611,8 @@ public sealed partial class MainPage : Page
         try
         {
             var settings = _settings;
-            var weeks = _activityWeeks;
-            var first = HeatmapPanel.FirstColumn(today, weeks);
-            var last = HeatmapPanel.LastColumnEnd(today);
-            var counts = await Task.Run(() => DayActivityScan.Collect(settings, first, last));
+            var first = HeatmapPanel.FirstColumn(today);
+            var counts = await Task.Run(() => DayActivityScan.Collect(settings, first, today));
 
             if (_closed || !_settings.HasVault || !ReferenceEquals(settings, _settings))
                 return;
@@ -1637,29 +1636,14 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>Switch between a year, half a year and a quarter. Fewer weeks means bigger squares.</summary>
-    private void Range_Click(object sender, RoutedEventArgs e)
+    private void Range_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        if (sender is not FrameworkElement { Tag: string tag } || !int.TryParse(tag, out var weeks))
-            return;
-        if (weeks == _activityWeeks)
+        if (sender.SelectedItem?.Tag is not string tag || !int.TryParse(tag, out var weeks) || weeks == _activityWeeks)
             return;
 
         _activityWeeks = weeks;
-        InvalidateActivity();
-        _ = RefreshActivityAsync();
-        SyncRangeChrome();
-    }
-
-    private void SyncRangeChrome()
-    {
-        if (RangeYearButton is null)
-            return;
-
-        var selected = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SoftNavSelectedBrush"];
-        var clear = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        RangeYearButton.Background = _activityWeeks == HeatmapPanel.WeeksYear ? selected : clear;
-        RangeHalfButton.Background = _activityWeeks == HeatmapPanel.WeeksHalf ? selected : clear;
-        RangeQuarterButton.Background = _activityWeeks == HeatmapPanel.WeeksQuarter ? selected : clear;
+        if (_nav == MainNav.Activity)
+            _ = RefreshActivityAsync();
     }
 
     private void RenderActivity(
@@ -1672,11 +1656,14 @@ public sealed partial class MainPage : Page
         // The card padding eats 26px; the rest is the width the grid can fill.
         var available = ActivityPanel is null ? 0 : ActivityPanel.ActualWidth - 26;
         _heatBuiltWidth = available;
-        HeatmapPanel.Build(HeatmapHost, today, counts, OpenActivityDay, available, _activityWeeks);
+        var first = HeatmapPanel.FirstColumn(today, _activityWeeks);
+        var visibleDays = counts.Where(day => day.Key >= first && day.Key <= today)
+            .ToDictionary(day => day.Key, day => day.Value);
+        HeatmapPanel.Build(HeatmapHost, today, visibleDays, OpenActivityDay, available, _activityWeeks);
 
         if (ActivityTotalDone is not null)
         {
-            var summary = ActivitySummary.From(counts, today);
+            var summary = ActivitySummary.From(visibleDays, today);
             ActivityTotalDone.Text = summary.TotalDone.ToString();
             ActivityActiveDays.Text = summary.ActiveDays.ToString();
             ActivityCurrentStreak.Text = summary.CurrentStreak.ToString();
@@ -1689,7 +1676,6 @@ public sealed partial class MainPage : Page
             HeatmapPanel.WeeksHalf => "近半年",
             _ => "近一年"
         };
-        SyncRangeChrome();
     }
 
     /// <summary>
@@ -1743,16 +1729,23 @@ public sealed partial class MainPage : Page
         if (NavTodayButton is null || NavDoneButton is null)
             return;
 
-        var selected = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SoftNavSelectedBrush"];
-        var clear = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
         var flow = _nav == MainNav.Flow;
         var activity = _nav == MainNav.Activity;
-        NavTodayButton.Background = _nav == MainNav.Today ? selected : clear;
-        NavDoneButton.Background = _nav == MainNav.Completed ? selected : clear;
-        if (InspirationButton is not null)
-            InspirationButton.Background = flow ? selected : clear;
-        if (NavActivityButton is not null)
-            NavActivityButton.Background = activity ? selected : clear;
+        var activeButton = _nav switch
+        {
+            MainNav.Completed => NavDoneButton,
+            MainNav.Flow => InspirationButton,
+            MainNav.Activity => NavActivityButton,
+            _ => NavTodayButton
+        };
+        if (_activeNavButton != activeButton)
+        {
+            if (_activeNavButton is not null)
+                AutomationProperties.SetItemStatus(_activeNavButton, "");
+            _activeNavButton = activeButton;
+            AutomationProperties.SetItemStatus(activeButton, "当前页面");
+            Grid.SetRow(NavIndicator, Grid.GetRow(activeButton));
+        }
         if (SearchBox is not null)
             SearchBox.Visibility = flow || activity ? Visibility.Collapsed : Visibility.Visible;
         if (InspirationStrip is not null)
@@ -1880,6 +1873,19 @@ public sealed partial class MainPage : Page
         if (e.Key != VirtualKey.Enter)
             return;
         e.Handled = true;
+        await SubmitComposerAsync();
+    }
+
+    private async void Submit_Click(object sender, RoutedEventArgs e) => await SubmitComposerAsync();
+
+    private void ComposerTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (SubmitButton is not null)
+            SubmitButton.IsEnabled = !_planBusy && !string.IsNullOrWhiteSpace(((TextBox)sender).Text);
+    }
+
+    private async Task SubmitComposerAsync()
+    {
         if (_planMode)
         {
             await RunPlanFromInputAsync();
@@ -1888,8 +1894,6 @@ public sealed partial class MainPage : Page
 
         AddTask();
     }
-
-    private void Add_Click(object sender, RoutedEventArgs e) => AddTask();
 
     private void AddTask()
     {
@@ -3072,7 +3076,7 @@ public sealed partial class MainPage : Page
 
         _planMode = true;
         PlanModeChip.Visibility = Visibility.Visible;
-        AddBox.Text = "";
+        SubmitButton.Content = "生成";
         AddBox.PlaceholderText = "描述你想做的计划，回车让 AI 拆成任务…";
         AddBox.Focus(FocusState.Programmatic);
     }
@@ -3081,6 +3085,7 @@ public sealed partial class MainPage : Page
     {
         _planMode = false;
         PlanModeChip.Visibility = Visibility.Collapsed;
+        SubmitButton.Content = "添加";
         AddBox.PlaceholderText = "输入任务，回车添加";
         AddBox.Focus(FocusState.Programmatic);
     }
@@ -3101,6 +3106,9 @@ public sealed partial class MainPage : Page
             return;
 
         _planBusy = true;
+        AddBox.IsReadOnly = true;
+        SubmitButton.IsEnabled = ExitPlanButton.IsEnabled = false;
+        SubmitButton.Content = "生成中";
         SetAiBusy(true);
         ShowStatus("正在用 AI 拆解计划…", InfoBarSeverity.Informational);
 
@@ -3122,7 +3130,13 @@ public sealed partial class MainPage : Page
         {
             _planBusy = false;
             if (!_closed)
+            {
                 SetAiBusy(false);
+                AddBox.IsReadOnly = false;
+                ExitPlanButton.IsEnabled = true;
+                SubmitButton.IsEnabled = !string.IsNullOrWhiteSpace(AddBox.Text);
+                SubmitButton.Content = "生成";
+            }
         }
 
         if (_closed)
@@ -3571,6 +3585,12 @@ public sealed partial class MainPage : Page
         StopMomentStoryboards();
         _confetti.Clear();
 
+        if (!SoftUi.AnimationsEnabled)
+        {
+            ShowCelebrationTextOnly(token, false);
+            return;
+        }
+
         var queued = DispatcherQueue.TryEnqueue(
             Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
             () => StartCelebration(token, pulseHost, confetti));
@@ -3718,7 +3738,7 @@ public sealed partial class MainPage : Page
     {
         // A determinate ProgressRing owns its composition visual. Assigning
         // RenderTransform and storyboarding it is the day-complete crash.
-        if (_closed || element is ProgressRing || !element.IsLoaded || element.Visibility != Visibility.Visible)
+        if (!SoftUi.AnimationsEnabled || _closed || element is ProgressRing || !element.IsLoaded || element.Visibility != Visibility.Visible)
             return;
 
         var scale = element.RenderTransform as ScaleTransform;
@@ -4180,6 +4200,8 @@ public sealed partial class MainPage : Page
 
     private static void SetRowHoverActions(Grid grid, bool shown)
     {
+        if (FindTagged(grid, "rowHighlight") is Border highlight)
+            highlight.Opacity = shown ? 0.55 : 0;
         var actions = FindTagged(grid, "rowHoverActions");
         if (actions is not null)
             actions.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
@@ -4860,6 +4882,7 @@ public sealed partial class MainPage : Page
             return;
         var expanded = FocusPresetsRow.Visibility == Visibility.Visible;
         FocusPresetsRow.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(FocusExpandButton, expanded ? "展开专注预设" : "收起专注预设");
         FocusExpandGlyph.Glyph = expanded ? "\uE70D" : "\uE70E";
     }
 
@@ -5002,9 +5025,10 @@ public sealed partial class MainPage : Page
 
         if (FocusProgressBar is not null)
         {
-            var running = _focus.IsRunning;
-            FocusProgressBar.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-            if (running)
+            var active = _focus.Phase != FocusPhase.Idle;
+            FocusProgressBar.ShowPaused = _focus.IsPaused;
+            FocusProgressBar.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            if (active)
             {
                 var total = _focus.Phase == FocusPhase.Focus
                     ? _focus.Duration.FocusSeconds
