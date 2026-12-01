@@ -462,11 +462,14 @@ public sealed partial class MainPage : Page
         }
 
         var todayTasks = _rows.Select(TodayRef).ToList();
-        var absorbed = open.Where(item => CarryOverOffer.AlreadyOnToday(item, todayTasks)).ToList();
         // Only remember tasks that are actually in the note. A failed write must not
         // dismiss the banner across the next launch.
-        if (_noteMatchesDisk && absorbed.Count > 0)
-            RememberHandled(absorbed);
+        if (_noteMatchesDisk)
+        {
+            var absorbed = CarryOverOffer.Absorbed(open, todayTasks);
+            if (absorbed.Count > 0)
+                RememberHandled(absorbed);
+        }
 
         _pendingOverdue = CarryOverOffer.Pending(open, todayTasks, _carryMemory, today, LinksInUse()).ToList();
         if (!string.Equals(_overdueFilter, CarryOverOffer.AllLabel, StringComparison.Ordinal)
