@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:DayList"
-    Background="{StaticResource SoftCreamBrush}"
+    Background="{StaticResource SoftWorkspaceGradient}"
     RequestedTheme="Light"
     FontFamily="{StaticResource DayListBodyFont}"
     UseLayoutRounding="True">
@@ -514,11 +514,15 @@
         <!-- Sidebar: date + horizontal progress like mock -->
         <Border
             Grid.Column="0"
-            Background="{StaticResource SoftCreamDeepBrush}"
+            Background="{StaticResource SoftSidebarGradient}"
             BorderBrush="{StaticResource SoftLineBrush}"
             BorderThickness="0,0,1,0"
             Padding="18,16,16,18">
             <Grid RowDefinitions="Auto,*,Auto">
+                <Grid.Resources>
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SoftNavHoverBrush" />
+                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SoftNavPressedBrush" />
+                </Grid.Resources>
                 <StackPanel Spacing="4">
                     <TextBlock
                         x:Name="SideDateText"
@@ -599,7 +603,7 @@
                                 x:Name="SideProgressRing"
                                 Width="68"
                                 Height="68"
-                                Foreground="#5B9BD5"
+                                Foreground="{StaticResource SoftAccentBrush}"
                                 IsIndeterminate="False"
                                 Maximum="1"
                                 Minimum="0"
@@ -633,11 +637,6 @@
                       RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
                     <Border x:Name="NavIndicator" Background="{StaticResource SoftNavSelectedBrush}"
                             CornerRadius="12" IsHitTestVisible="False">
-                        <Border.Transitions>
-                            <TransitionCollection>
-                                <RepositionThemeTransition />
-                            </TransitionCollection>
-                        </Border.Transitions>
                         <Border Width="3" Height="16" Margin="3,0,0,0" HorizontalAlignment="Left"
                                 VerticalAlignment="Center" Background="{StaticResource SoftAccentBrush}" CornerRadius="2" />
                     </Border>
@@ -653,14 +652,14 @@
                                 Grid.Column="2"
                                 MinWidth="22"
                                 Padding="6,2"
-                                Background="#33A89070"
+                                Background="{StaticResource SoftCountBrush}"
                                 CornerRadius="10"
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="NavTodayCount"
                                     HorizontalAlignment="Center"
                                     FontSize="12"
-                                    Foreground="{StaticResource SoftMutedInkBrush}"
+                                    Foreground="{StaticResource SoftInkBrush}"
                                     Text="" />
                             </Border>
                         </Grid>
@@ -678,14 +677,14 @@
                                 Grid.Column="2"
                                 MinWidth="22"
                                 Padding="6,2"
-                                Background="#33A89070"
+                                Background="{StaticResource SoftCountBrush}"
                                 CornerRadius="10"
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="NavDoneCount"
                                     HorizontalAlignment="Center"
                                     FontSize="12"
-                                    Foreground="{StaticResource SoftMutedInkBrush}"
+                                    Foreground="{StaticResource SoftInkBrush}"
                                     Text="" />
                             </Border>
                         </Grid>
@@ -703,14 +702,14 @@
                                 Grid.Column="2"
                                 MinWidth="22"
                                 Padding="6,2"
-                                Background="#33A89070"
+                                Background="{StaticResource SoftCountBrush}"
                                 CornerRadius="10"
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="NavInspirationCount"
                                     HorizontalAlignment="Center"
                                     FontSize="12"
-                                    Foreground="{StaticResource SoftMutedInkBrush}"
+                                    Foreground="{StaticResource SoftInkBrush}"
                                     Text="" />
                             </Border>
                         </Grid>
@@ -909,19 +908,27 @@
                                 Foreground="{StaticResource SoftMutedInkBrush}"
                                 Text="待开始" />
                         </StackPanel>
-                        <Border x:Name="FocusClockBadge" Grid.Column="1" VerticalAlignment="Center"
-                                Background="{StaticResource SoftCreamDeepBrush}" CornerRadius="12">
+                        <Button x:Name="FocusClockBadge" Grid.Column="1" VerticalAlignment="Center"
+                                Background="{StaticResource SoftCreamDeepBrush}" CornerRadius="12"
+                                BorderBrush="Transparent" BorderThickness="1" Padding="0"
+                                MinWidth="0" MinHeight="0" Click="FocusPrimary_Click">
+                            <Button.Resources>
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SoftClockHoverBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SoftClockPressedBrush" />
+                                <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SoftAccentBrush" />
+                                <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SoftAccentBrush" />
+                            </Button.Resources>
                             <Grid>
                                 <Border x:Name="FocusSweep" CornerRadius="12" Style="{StaticResource CompletionSweepStyle}" />
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Padding="10,3" Spacing="6">
-                                    <FontIcon x:Name="FocusPhaseIcon" Glyph="&#xE916;" FontSize="13"
+                                    <FontIcon x:Name="FocusClockActionIcon" Glyph="&#xE768;" FontSize="13"
                                               Foreground="{StaticResource SoftAccentBrush}" IsHitTestVisible="False" />
                                     <TextBlock x:Name="FocusClock" FontFamily="{StaticResource DayListMonoFont}"
                                                FontSize="24" FontWeight="SemiBold" Text="25:00"
                                                Foreground="{StaticResource SoftInkBrush}" />
                                 </StackPanel>
                             </Grid>
-                        </Border>
+                        </Button>
                         <StackPanel
                             Grid.Column="3"
                             VerticalAlignment="Center"
@@ -930,6 +937,8 @@
                             <Button
                                 x:Name="FocusPrimaryButton"
                                 HorizontalAlignment="Left"
+                                BorderBrush="{StaticResource SoftAccentBrush}"
+                                Foreground="{StaticResource SoftAccentBrush}"
                                 Click="FocusPrimary_Click"
                                 Content="开始"
                                 Style="{StaticResource SoftChipButtonStyle}" />

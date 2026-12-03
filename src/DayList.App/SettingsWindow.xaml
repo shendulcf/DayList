@@ -20,12 +20,30 @@
                 <TextBlock
                     FontSize="12"
                     Foreground="{StaticResource SoftMutedInkBrush}"
-                    Text="任务只写进每日笔记。这里配置库位置、桌面行为和 AI 接口。"
+                    Text="外观、每日笔记和桌面偏好。"
                     TextWrapping="Wrap" />
             </StackPanel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
                 <StackPanel Spacing="14" Padding="0,4,6,10">
+
+                    <Border Style="{StaticResource SoftSettingsCardStyle}">
+                        <muxc:RadioButtons x:Name="AppearanceOptions" MaxColumns="2"
+                                          xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+                                          AutomationProperties.Name="外观配色">
+                            <muxc:RadioButtons.Resources>
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="SoftAccentBrush" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="SoftAccentBrush" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                            </muxc:RadioButtons.Resources>
+                            <muxc:RadioButtons.Header>
+                                <TextBlock Style="{StaticResource SoftSettingsSectionTitleStyle}" Text="外观" />
+                            </muxc:RadioButtons.Header>
+                        </muxc:RadioButtons>
+                    </Border>
 
                     <Border Style="{StaticResource SoftSettingsCardStyle}">
                         <StackPanel Spacing="8">

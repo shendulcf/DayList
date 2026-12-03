@@ -1,5 +1,6 @@
 using DayList.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
@@ -18,7 +19,24 @@ public sealed partial class SettingsWindow : Window
     {
         InitializeComponent();
         Title = "设置";
-        WindowChrome.Prepare(this, 560, 860, 480, 620);
+        WindowChrome.Prepare(this, 560, 720, 480, 620);
+        WindowChrome.ApplyTitleBarPalette(this, ThemeColors.Cream);
+        foreach (var palette in MorandiPalette.Options)
+        {
+            var swatch = new Border
+            {
+                Width = 52,
+                Height = 14,
+                CornerRadius = new CornerRadius(4),
+                Background = palette.CreateSwatch()
+            };
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            label.Children.Add(swatch);
+            label.Children.Add(new TextBlock { Text = palette.Name });
+            var option = new RadioButton { Content = label, Tag = palette.Id };
+            AutomationProperties.SetName(option, palette.Name);
+            AppearanceOptions.Items.Add(option);
+        }
         _seed = current.Copy();
         Fill(current.Copy());
     }
@@ -50,6 +68,8 @@ public sealed partial class SettingsWindow : Window
     private void Fill(AppSettings settings)
     {
         _filling = true;
+        AppearanceOptions.SelectedItem = AppearanceOptions.Items.OfType<RadioButton>()
+            .FirstOrDefault(option => Equals(option.Tag, settings.Appearance)) ?? AppearanceOptions.Items[0];
         VaultBox.Text = settings.VaultPath;
         FolderBox.Text = settings.DailyFolder;
         PatternBox.Text = settings.DailyFilePattern;
@@ -80,6 +100,7 @@ public sealed partial class SettingsWindow : Window
     {
         var draft = new AppSettings
         {
+            Appearance = (AppearanceOptions.SelectedItem as RadioButton)?.Tag as string ?? MorandiPalette.Options[0].Id,
             VaultPath = VaultBox.Text ?? "",
             DailyFolder = FolderBox.Text ?? "",
             DailyFilePattern = PatternBox.Text ?? "",
@@ -98,6 +119,7 @@ public sealed partial class SettingsWindow : Window
             StartMinimizedToTray = StartMinimizedBox.IsOn,
             Hotkey = HotkeyBox.Text ?? "",
             QuickAddHotkey = QuickAddHotkeyBox.Text ?? "",
+            IgnoredUpdateVersion = _seed.IgnoredUpdateVersion,
             FocusMinutes = _seed.FocusMinutes,
             BreakMinutes = _seed.BreakMinutes,
             WindowLeft = _seed.WindowLeft,
@@ -251,14 +273,17 @@ public sealed partial class SettingsWindow : Window
         try
         {
             draft = ReadDraft();
-            if (!Directory.Exists(draft.VaultPath))
+            if (!string.IsNullOrEmpty(draft.VaultPath))
             {
-                ErrorText.Text = "找不到这个库文件夹。";
-                return;
+                if (!Directory.Exists(draft.VaultPath))
+                {
+                    ErrorText.Text = "找不到这个库文件夹。";
+                    return;
+                }
+                _ = VaultLayout.Daily(draft, DateOnly.FromDateTime(DateTime.Now));
+                _ = VaultLayout.Report(draft, DateOnly.FromDateTime(DateTime.Now));
             }
 
-            _ = VaultLayout.Daily(draft, DateOnly.FromDateTime(DateTime.Now));
-            _ = VaultLayout.Report(draft, DateOnly.FromDateTime(DateTime.Now));
             if (!string.IsNullOrWhiteSpace(draft.ApiBaseUrl))
             {
                 if (!Uri.TryCreate(draft.ApiBaseUrl, UriKind.Absolute, out var uri)

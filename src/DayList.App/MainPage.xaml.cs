@@ -1746,15 +1746,23 @@ public sealed partial class MainPage : Page
         };
         if (_activeNavButton != activeButton)
         {
+            double indicatorOffset = 0;
             if (_activeNavButton is not null)
             {
+                if (NavIndicator.IsLoaded && activeButton.IsLoaded && SoftUi.AnimationsEnabled)
+                {
+                    // Use the rendered position when navigation changes mid-slide.
+                    indicatorOffset = NavIndicator.TransformToVisual(activeButton).TransformPoint(default).Y;
+                }
                 var direction = Math.Sign(Grid.GetRow(activeButton) - Grid.GetRow(_activeNavButton));
                 InteractionMotion.Reveal(DayContent, y: direction * 30);
                 AutomationProperties.SetItemStatus(_activeNavButton, "");
             }
             _activeNavButton = activeButton;
             AutomationProperties.SetItemStatus(activeButton, "当前页面");
+            // A render transform keeps the indicator in its background layer.
             Grid.SetRow(NavIndicator, Grid.GetRow(activeButton));
+            InteractionMotion.SlideVertically(NavIndicator, indicatorOffset);
         }
         if (SearchBox is not null)
             SearchBox.Visibility = flow || activity ? Visibility.Collapsed : Visibility.Visible;
@@ -3410,10 +3418,9 @@ public sealed partial class MainPage : Page
             saved.BreakMinutes = _focus.Duration.BreakMinutes;
             saved.TaskCategories = _settings.TaskCategories?.ToList() ?? new List<string>();
             saved.RetiredTaskCategories = _settings.RetiredTaskCategories?.ToList() ?? new List<string>();
-            _settings = saved;
             try
             {
-                SettingsStore.Save(_settings);
+                SettingsStore.Save(saved);
             }
             catch (Exception ex)
             {
@@ -3421,6 +3428,12 @@ public sealed partial class MainPage : Page
                 return;
             }
 
+            if (saved.Appearance != _settings.Appearance)
+            {
+                MorandiPalette.Apply(saved.Appearance);
+                WindowChrome.ApplyTitleBarPalette(App.Window, ThemeColors.Deep);
+            }
+            _settings = saved;
             PinButton.IsChecked = _settings.AlwaysOnTop;
             SyncPinChrome();
             _host?.ReloadShellSettings(_settings);
@@ -5046,14 +5059,14 @@ public sealed partial class MainPage : Page
         var state = (_focus.Phase, _focus.IsPaused);
         if (_displayedFocusState != state)
         {
-            FocusPhaseIcon.Glyph = state.IsPaused ? "\uE769" : state.Phase switch
-            {
-                FocusPhase.Focus => "\uE768",
-                FocusPhase.Break => "\uEC32",
-                _ => "\uE916"
-            };
+            var action = FocusCopy.Primary(state.Phase, state.IsPaused);
+            FocusClockActionIcon.Glyph = state.Phase == FocusPhase.Idle || state.IsPaused ? "\uE768" : "\uE769";
             FocusClockBadge.Background = (Brush)Application.Current.Resources[
                 state.IsPaused ? "SoftAmberBrush" : state.Phase == FocusPhase.Idle ? "SoftCreamDeepBrush" : "SoftNavSelectedBrush"];
+            AutomationProperties.SetName(FocusClockBadge, $"专注计时：{action}");
+            ToolTipService.SetToolTip(FocusClockBadge, $"{action}计时");
+            FocusPrimaryButton.Content = action;
+            AutomationProperties.SetName(FocusPrimaryButton, action);
             if (_displayedFocusState.HasValue)
             {
                 InteractionMotion.Reveal(FocusClock, y: 10);
@@ -5063,9 +5076,6 @@ public sealed partial class MainPage : Page
         }
         FocusClock.Text = FocusSession.FormatClock(_focus.RemainingSeconds);
         FocusPhaseText.Text = FocusCopy.Status(_focus.Phase, _focus.IsPaused, _focus.CompletedRounds);
-        var primary = FocusCopy.Primary(_focus.Phase, _focus.IsPaused);
-        FocusPrimaryButton.Content = primary;
-        FocusPrimaryButton.SetValue(AutomationProperties.NameProperty, primary);
         PaintPreset(FocusPreset25, 25, 5);
         PaintPreset(FocusPreset15, 15, 3);
         PaintPreset(FocusPreset50, 50, 10);

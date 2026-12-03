@@ -68,6 +68,20 @@
             <SolidColorBrush x:Key="SoftHeat3Brush" Color="{ThemeResource SoftHeat3Color}" />
             <SolidColorBrush x:Key="SoftHeat4Brush" Color="{ThemeResource SoftHeat4Color}" />
             <SolidColorBrush x:Key="SoftHeatLineBrush" Color="{ThemeResource SoftHeatLineColor}" />
+            <SolidColorBrush x:Key="SoftNavHoverBrush" Color="#203D3429" />
+            <SolidColorBrush x:Key="SoftNavPressedBrush" Color="#363D3429" />
+            <SolidColorBrush x:Key="SoftCountBrush" Color="#33A89070" />
+            <SolidColorBrush x:Key="SoftClockHoverBrush" Color="#FFDFCAA8" />
+            <SolidColorBrush x:Key="SoftClockPressedBrush" Color="#FFD2B68A" />
+            <LinearGradientBrush x:Key="SoftWorkspaceGradient" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FFF7F2EA" />
+                <GradientStop Offset="0.62" Color="#FFF7F2EA" />
+                <GradientStop Offset="1" Color="#FFF0E8DC" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SoftSidebarGradient" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#FFF0E8DC" />
+                <GradientStop Offset="1" Color="#FFF7F2EA" />
+            </LinearGradientBrush>
 
             <Style x:Key="CompletionSweepStyle" TargetType="Border">
                 <Setter Property="IsHitTestVisible" Value="False" />

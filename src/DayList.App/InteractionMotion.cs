@@ -25,6 +25,18 @@ internal static class InteractionMotion
         Begin(story);
     }
 
+    public static void SlideVertically(FrameworkElement surface, double offset)
+    {
+        var story = Prepare(surface);
+        if (story is null || offset == 0)
+            return;
+
+        var shift = new TranslateTransform();
+        surface.RenderTransform = shift;
+        Track(story, shift, "Y", 0, (0, offset), (220, 0));
+        Begin(story);
+    }
+
     public static void Sweep(FrameworkElement band)
     {
         if (Prepare(band) is not Storyboard story)
